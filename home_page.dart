@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -10,10 +11,13 @@ class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<HomePage> createState() => _HomePageState(
+    
+  );
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> 
+with SingleTickerProviderStateMixin {
   static const _backgroundChoices = [
     Choice.rock,
     Choice.paper,
@@ -27,21 +31,42 @@ class _HomePageState extends State<HomePage> {
   };
   int _backgroundChoiceIndex = 0;
   Timer? _backgroundTimer;
+  late AnimationController _floatController;
+late Animation<double> _floatAnimation;
 
   @override
-  void initState() {
-    super.initState();
-    _backgroundTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-      setState(() {
-        _backgroundChoiceIndex =
-            (_backgroundChoiceIndex + 1) % _backgroundChoices.length;
-      });
+void initState() {
+  super.initState();
+
+  _floatController = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1), // movement speed
+  );
+
+  _floatAnimation = Tween<double>(
+    begin: -10,
+    end: 10,
+  ).animate(
+    CurvedAnimation(
+      parent: _floatController,
+      curve: Curves.easeInOut,
+    ),
+  );
+
+  _floatController.repeat(reverse: true);
+
+  _backgroundTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+    setState(() {
+      _backgroundChoiceIndex =
+          (_backgroundChoiceIndex + 1) % _backgroundChoices.length;
     });
-  }
+  });
+}
 
   @override
   void dispose() {
     _backgroundTimer?.cancel();
+    _floatController.dispose();
     super.dispose();
   }
 
@@ -77,18 +102,32 @@ class _HomePageState extends State<HomePage> {
               child: Center(
                 child: IgnorePointer(
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 600),
-                    transitionBuilder: (child, animation) =>
-                        FadeTransition(opacity: animation, child: child),
-                    child: Opacity(
-                      key: ValueKey(_backgroundChoiceIndex),
-                      opacity: 0.14,
-                      child: Text(
-                        _backgroundChoices[_backgroundChoiceIndex].emoji,
-                        style: const TextStyle(fontSize: 240),
-                      ),
-                    ),
-                  ),
+                 duration: const Duration(milliseconds: 200),
+                 transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+                   child: Opacity(
+                     key: ValueKey(_backgroundChoiceIndex),
+                       opacity: 0.14,
+                       child: AnimatedBuilder(
+                         animation: _floatAnimation,
+                           builder: (context, child) {
+        return Transform.translate(
+          offset: Offset(0, _floatAnimation.value),
+          child: child,
+        );
+      },
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        mainAxisSize: MainAxisSize.min  ,
+        children: [
+          Text(_backgroundChoices[_backgroundChoiceIndex].emoji, style: const TextStyle(fontSize: 120)),
+          const SizedBox(width: 20),
+          Text(_backgroundChoices[(Random().nextInt(_backgroundChoices.length)) % _backgroundChoices.length].emoji, style: const TextStyle(fontSize: 120)),
+        ],
+      )
+    ),
+  ),
+),
                 ),
               ),
             ),

@@ -137,8 +137,20 @@ class _GameScreenState extends State<GameScreen> {
                 color: Colors.deepPurple.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Column(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
+                  if (playerChoice != null && computerChoice != null) ...[
+                    const SizedBox(height: 15),
+                        Text(
+                          'You: ${playerChoice!.emoji} ',
+                          style: const TextStyle(fontSize: 50),
+                          textAlign: TextAlign.left,
+                          
+                        ),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
                   const Text(
                     'Result',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -149,22 +161,16 @@ class _GameScreenState extends State<GameScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 24),
                   ),
-                  if (playerChoice != null && computerChoice != null) ...[
-                    const SizedBox(height: 15),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'You: ${playerChoice!.emoji} ${playerChoice!.label}',
-                          style: const TextStyle(fontSize: 18),
-                        ),
+                        ],
+                  ),
                         const SizedBox(width: 20),
                         Text(
-                          'CPU: ${computerChoice!.emoji} ${computerChoice!.label}',
-                          style: const TextStyle(fontSize: 18),
+                          'CPU: ${computerChoice!.emoji}',
+                          style: const TextStyle(fontSize: 50),
+                          textAlign: TextAlign.center,
                         ),
-                      ],
-                    ),
+                        
+                    
                   ],
                 ],
               ),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'choice.dart';
@@ -40,6 +42,9 @@ class _ShopState extends State<Shop> {
           _fromMove,
           _toMove,
         );
+        final canBuyDoubleCoins = gameEconomy.canBuyDoubleCoins();
+        final canBuyWinShield = gameEconomy.canBuyWinShield();
+        final canBuyReveal = gameEconomy.canBuyReveal();
 
         return Scaffold(
           backgroundColor: _shopCream,
@@ -92,7 +97,7 @@ class _ShopState extends State<Shop> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<Choice>(
-                value: _weakenedMove,
+                initialValue: _weakenedMove,
                 decoration: const InputDecoration(
                   labelText: 'Lower the chance of',
                   border: OutlineInputBorder(),
@@ -137,6 +142,123 @@ class _ShopState extends State<Shop> {
                   ),
                 ),
               ),
+              const SizedBox(height: 24),
+              const Text(
+                'Double Coins',
+                style: TextStyle(
+                  color: _shopNavy,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                gameEconomy.doubleCoinsNextWin
+                    ? 'Armed. Your next win will award 2 coins.'
+                    : 'Earn 2 coins instead of 1 on your next win.',
+                style: const TextStyle(color: _shopMuted),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: canBuyDoubleCoins
+                      ? () {
+                          gameEconomy.buyDoubleCoins();
+                          _showMessage(
+                            'Double Coins armed. Your next win will award 2 coins.',
+                          );
+                        }
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _shopOrange,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    gameEconomy.doubleCoinsNextWin
+                        ? 'Double Coins already active'
+                        : 'Buy Double Coins · ${GameEconomy.doubleCoinsCost} coins',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Win Shield',
+                style: TextStyle(
+                  color: _shopNavy,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                gameEconomy.winShieldActive
+                    ? 'Armed. One loss or draw will preserve your streak.'
+                    : 'Protect your win streak from one loss or draw.',
+                style: const TextStyle(color: _shopMuted),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: canBuyWinShield
+                      ? () {
+                          gameEconomy.buyWinShield();
+                          _showMessage(
+                            'Win Shield armed. One draw or loss will preserve your streak.',
+                          );
+                        }
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _shopOrange,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    gameEconomy.winShieldActive
+                        ? 'Win Shield already active'
+                        : 'Buy Win Shield · ${GameEconomy.winShieldCost} coins',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Reveal Next Move',
+                style: TextStyle(
+                  color: _shopNavy,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                gameEconomy.revealedCpuMove == null
+                    ? 'Reveal the CPU move for your next turn.'
+                    : 'The next CPU move is ${gameEconomy.revealedCpuMove!.label}.',
+                style: const TextStyle(color: _shopMuted),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: canBuyReveal
+                      ? () {
+                          gameEconomy.buyReveal(Random());
+                          _showMessage(
+                            'Next CPU move revealed. Check the game screen.',
+                          );
+                        }
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _shopOrange,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    gameEconomy.revealedCpuMove == null
+                        ? 'Buy Reveal · ${GameEconomy.revealCost} coins'
+                        : 'Reveal already active',
+                  ),
+                ),
+              ),
               const SizedBox(height: 32),
               const Divider(color: _shopNavy),
               const SizedBox(height: 20),
@@ -156,7 +278,7 @@ class _ShopState extends State<Shop> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<Choice>(
-                value: _fromMove,
+                initialValue: _fromMove,
                 decoration: const InputDecoration(
                   labelText: 'Take chance from',
                   border: OutlineInputBorder(),
@@ -176,7 +298,7 @@ class _ShopState extends State<Shop> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<Choice>(
-                value: _toMove,
+                initialValue: _toMove,
                 decoration: const InputDecoration(
                   labelText: 'Give chance to',
                   border: OutlineInputBorder(),

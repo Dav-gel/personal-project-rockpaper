@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'choice.dart';
 import 'difficulty.dart';
-import 'economy.dart';
 import 'game_screen.dart';
-import 'modifier.dart';
 import 'shop.dart';
 
 const Color _cream = Color(0xFFFFF6E6);
 const Color _navy = Color(0xFF22203A);
 const Color _orange = Color(0xFFF06A41);
 const Color _mutedText = Color(0xFF7A7585);
-const Color _grayButton = Color(0xFFB8B3B1);
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -21,18 +17,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  Future<void> _openModifiers() async {
-    final percentages = await Navigator.push<Map<Choice, int>>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Modifier(initialPercentages: gameEconomy.odds),
-      ),
-    );
-
-    if (!mounted || percentages == null) return;
-    gameEconomy.setOdds(percentages);
-  }
-
   Future<void> _startGame() async {
     final difficulty = await Navigator.push<GameDifficulty>(
       context,
@@ -100,7 +84,7 @@ class _HomePageState extends State<HomePage> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: const Text(
-                              'HAND PLAY CLUB',
+                              'GAME',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
@@ -214,15 +198,6 @@ class _HomePageState extends State<HomePage> {
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
-                              ),
-                            ),
-                          ),
-                          Center(
-                            child: TextButton(
-                              onPressed: _openModifiers,
-                              child: const Text(
-                                'Modifiers',
-                                style: TextStyle(color: _navy),
                               ),
                             ),
                           ),

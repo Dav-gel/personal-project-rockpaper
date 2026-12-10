@@ -13,6 +13,9 @@ class GameEconomy extends ChangeNotifier {
   static const int luckyRoundCost = 4;
   static const int oddsUpgradeCost = 5;
   static const int oddsTransfer = 5;
+  static const int doubleCoinsCost = 3;
+  static const int winShieldCost = 4;
+  static const int revealCost = 3;
 
   final Map<Choice, int> _odds = {
     Choice.rock: 34,
@@ -22,9 +25,15 @@ class GameEconomy extends ChangeNotifier {
 
   int _coins = startingCoins;
   Choice? _luckyRoundMove;
+  bool _doubleCoinsNextWin = false;
+  bool _winShieldActive = false;
+  Choice? _revealedCpuMove;
 
   int get coins => _coins;
   Choice? get luckyRoundMove => _luckyRoundMove;
+  bool get doubleCoinsNextWin => _doubleCoinsNextWin;
+  bool get winShieldActive => _winShieldActive;
+  Choice? get revealedCpuMove => _revealedCpuMove;
   Map<Choice, int> get odds => Map.unmodifiable(_odds);
 
   Map<Choice, int> get nextRoundOdds {
@@ -54,6 +63,54 @@ class GameEconomy extends ChangeNotifier {
 
     _coins -= luckyRoundCost;
     _luckyRoundMove = move;
+    _revealedCpuMove = null;
+    notifyListeners();
+    return true;
+  }
+
+  bool canBuyDoubleCoins() {
+    return _coins >= doubleCoinsCost && !_doubleCoinsNextWin;
+  }
+
+  bool buyDoubleCoins() {
+    if (!canBuyDoubleCoins()) return false;
+
+    _coins -= doubleCoinsCost;
+    _doubleCoinsNextWin = true;
+    notifyListeners();
+    return true;
+  }
+
+  bool canBuyWinShield() {
+    return _coins >= winShieldCost && !_winShieldActive;
+  }
+
+  bool buyWinShield() {
+    if (!canBuyWinShield()) return false;
+
+    _coins -= winShieldCost;
+    _winShieldActive = true;
+    notifyListeners();
+    return true;
+  }
+
+  bool canBuyReveal() {
+    return _coins >= revealCost && _revealedCpuMove == null;
+  }
+
+  bool buyReveal(Random random) {
+    if (!canBuyReveal()) return false;
+
+    _coins -= revealCost;
+    _revealedCpuMove = _rollFromOdds(nextRoundOdds, random);
+    notifyListeners();
+    return true;
+  }
+
+  bool consumeWinShield() {
+    if (!_winShieldActive) return false;
+
+    _winShieldActive = false;
     notifyListeners();
     return true;
   }
@@ -71,6 +128,7 @@ class GameEconomy extends ChangeNotifier {
     _coins -= oddsUpgradeCost;
     _odds[from] = _odds[from]! - oddsTransfer;
     _odds[to] = _odds[to]! + oddsTransfer;
+    _revealedCpuMove = null;
     notifyListeners();
     return true;
   }
@@ -96,21 +154,17 @@ class GameEconomy extends ChangeNotifier {
       ..addAll({
         for (final choice in Choice.values) choice: percentages[choice]!,
       });
+    _revealedCpuMove = null;
     notifyListeners();
   }
 
-  Choice rollCpuMove(Random random) {
-    final probabilities = nextRoundOdds;
+  Choice _rollFromOdds(Map<Choice, int> probabilities, Random random) {
     final roll = random.nextInt(100);
     var cumulative = 0;
 
     for (final choice in Choice.values) {
       cumulative += probabilities[choice]!;
       if (roll < cumulative) {
-        if (_luckyRoundMove != null) {
-          _luckyRoundMove = null;
-          notifyListeners();
-        }
         return choice;
       }
     }
@@ -118,8 +172,35 @@ class GameEconomy extends ChangeNotifier {
     throw StateError('CPU move chances must total 100%.');
   }
 
+  Choice rollCpuMove(Random random) {
+    final revealedMove = _revealedCpuMove;
+    if (revealedMove != null) {
+      _revealedCpuMove = null;
+      if (_luckyRoundMove != null) {
+        _luckyRoundMove = null;
+      }
+      notifyListeners();
+      return revealedMove;
+    }
+
+    final move = _rollFromOdds(nextRoundOdds, random);
+    if (_luckyRoundMove != null) {
+      _luckyRoundMove = null;
+      notifyListeners();
+    }
+    return move;
+  }
+
   void awardWin() {
-    _coins++;
+    _coins += _doubleCoinsNextWin ? 2 : 1;
+    _doubleCoinsNextWin = false;
+    notifyListeners();
+  }
+
+  void resetCoins() {
+    if (_coins == startingCoins) return;
+
+    _coins = startingCoins;
     notifyListeners();
   }
 }

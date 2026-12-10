@@ -11,8 +11,9 @@ const Color _bg = Color(0xFFEEE7DB);
 const Color _ink = Color(0xFF111111);
 const Color _red = Color(0xFFE8452C);
 const Color _grey = Color(0xFF7C766D);
-const Color _card = Color(0xFFF7F3EA);
 const Color _yellow = Color(0xFFFFC83D);
+const Color _purple = Color(0xFF7C4DFF);
+const Color _cyan = Color(0xFF32D5C7);
 
 class GameScreen extends StatefulWidget {
   final GameDifficulty difficulty;
@@ -26,9 +27,7 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   final Random _random = Random();
 
-  int playerScore = 0;
-  int computerScore = 0;
-  int draws = 0;
+  int hp = 20;
   int winStreak = 0;
 
   Choice? playerChoice;
@@ -56,10 +55,14 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void play(Choice choice) {
-    if (gameComplete) return;
+    if (gameComplete || hp == 0) return;
 
     final computer = gameEconomy.rollCpuMove(_random);
     final playerWon = _playerBeats(choice, computer);
+    final target = widget.difficulty.targetWins;
+    final levelCompleted =
+        playerWon && target != null && winStreak + 1 >= target;
+    final shieldProtected = !playerWon && gameEconomy.consumeWinShield();
 
     setState(() {
       playerChoice = choice;
@@ -68,20 +71,41 @@ class _GameScreenState extends State<GameScreen> {
 
       if (choice == computer) {
         statusText = 'DRAW';
-        draws++;
-        winStreak = 0;
+        if (!shieldProtected) {
+          winStreak = 0;
+          hp = (hp - 1).clamp(0, 20);
+        }
       } else if (playerWon) {
         winStreak++;
         statusText = gameComplete ? 'LEVEL COMPLETE' : 'YOU WIN';
-        playerScore++;
       } else {
         statusText = 'MACHINE WINS';
-        computerScore++;
-        winStreak = 0;
+        if (!shieldProtected) {
+          winStreak = 0;
+          hp = (hp - 1).clamp(0, 20);
+        }
       }
     });
 
     if (playerWon) gameEconomy.awardWin();
+    final defeated = hp == 0;
+    if (defeated || levelCompleted) {
+      gameEconomy.resetCoins();
+    }
+    if (defeated) {
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const DefeatPage()),
+      );
+    }
+    if (levelCompleted) {
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => VictoryPage(difficulty: widget.difficulty),
+        ),
+      );
+    }
   }
 
   bool _playerBeats(Choice player, Choice computer) {
@@ -92,9 +116,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void resetGame() {
     setState(() {
-      playerScore = 0;
-      computerScore = 0;
-      draws = 0;
+      hp = 20;
       winStreak = 0;
       playerChoice = null;
       detailText = null;
@@ -121,24 +143,35 @@ class _GameScreenState extends State<GameScreen> {
                 color: _red,
                 shape: BoxShape.circle,
               ),
-              child: const Text(
-                '3',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
+              child: const Icon(
+                Icons.arrow_back,
+                color: Colors.white,
+                size: 18,
               ),
             ),
           ),
           const SizedBox(width: 12),
-          const Text(
-            'THREE MOVES',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 3,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'HP',
+                style: TextStyle(
+                  color: _grey,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
+                ),
+              ),
+              Text(
+                '$hp / 20',
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
           ),
           const Spacer(),
           GestureDetector(
@@ -197,13 +230,18 @@ class _GameScreenState extends State<GameScreen> {
       Choice.paper => Icons.description_outlined,
       Choice.scissors => Icons.content_cut,
     };
+    final cardColor = switch (choice) {
+      Choice.rock => const Color(0xFFDDD8F3),
+      Choice.paper => const Color(0xFFFFD2A8),
+      Choice.scissors => const Color(0xFFBDEDE1),
+    };
 
     return Expanded(
       child: Material(
-        color: _card,
+        color: cardColor,
         shape: Border.all(color: _ink, width: playerChoice == choice ? 2.5 : 1),
         child: InkWell(
-          onTap: gameComplete ? null : () => play(choice),
+          onTap: gameComplete || hp == 0 ? null : () => play(choice),
           child: SizedBox(
             height: 150,
             child: Padding(
@@ -278,43 +316,17 @@ class _GameScreenState extends State<GameScreen> {
                       ),
                       const SizedBox(height: 20),
                       const Divider(color: _ink, height: 1),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _Score(
-                              label: 'YOU',
-                              value: playerScore,
-                              align: CrossAxisAlignment.start,
-                            ),
-                          ),
-                          const Text(
-                            '/',
-                            style: TextStyle(color: _grey, fontSize: 20),
-                          ),
-                          Expanded(
-                            child: _Score(
-                              label: 'DRAW',
-                              value: draws,
-                              align: CrossAxisAlignment.center,
-                            ),
-                          ),
-                          const Text(
-                            '/',
-                            style: TextStyle(color: _grey, fontSize: 20),
-                          ),
-                          Expanded(
-                            child: _Score(
-                              label: 'MACHINE',
-                              value: computerScore,
-                              align: CrossAxisAlignment.end,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      const Divider(color: _ink, height: 1),
                       const SizedBox(height: 20),
+                      const Text(
+                        'LATEST MOVE',
+                        style: TextStyle(
+                          color: _purple,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -322,11 +334,24 @@ class _GameScreenState extends State<GameScreen> {
                           horizontal: 16,
                         ),
                         decoration: BoxDecoration(
-                          color: _card,
-                          border: Border.all(color: _grey),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFF7E8), Color(0xFFE5F9F5)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: _purple, width: 1.5),
                         ),
                         child: Column(
                           children: [
+                            LinearProgressIndicator(
+                              value: hp / 10,
+                              minHeight: 10,
+                              color: hp > 3 ? _cyan : _red,
+                              backgroundColor: const Color(0x33FFFFFF),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            const SizedBox(height: 10),
                             Text(
                               statusText,
                               textAlign: TextAlign.center,
@@ -401,6 +426,37 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                         ),
                       ],
+                      if (gameEconomy.revealedCpuMove != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'NEXT CPU MOVE · ${gameEconomy.revealedCpuMove!.label.toUpperCase()}',
+                          style: const TextStyle(
+                            color: _red,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ],
+                      if (gameEconomy.doubleCoinsNextWin) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Double Coins armed: your next win earns 2 coins.',
+                          style: TextStyle(
+                            color: _red,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      if (gameEconomy.winShieldActive) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Win Shield armed: one draw or loss will preserve your streak.',
+                          style: TextStyle(
+                            color: _red,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       const Spacer(),
                       const Divider(color: _ink, height: 1),
                       const SizedBox(height: 10),
@@ -428,36 +484,134 @@ class _GameScreenState extends State<GameScreen> {
   }
 }
 
-class _Score extends StatelessWidget {
-  final String label;
-  final int value;
-  final CrossAxisAlignment align;
+class DefeatPage extends StatelessWidget {
+  const DefeatPage({super.key});
 
-  const _Score({required this.label, required this.value, required this.align});
+  void _goToMainMenu(BuildContext context) {
+    Navigator.popUntil(context, (route) => route.isFirst);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: align,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: _grey,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 2,
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.favorite_border, size: 96, color: _red),
+              const SizedBox(height: 24),
+              const Text(
+                'OUT OF HP',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 52,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'The streak ended. Try a different strategy.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _grey,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 40),
+              SizedBox(
+                width: double.infinity,
+                height: 58,
+                child: FilledButton(
+                  onPressed: () => _goToMainMenu(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _ink,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: const Text(
+                    'Back to main menu',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        Text(
-          value.toString().padLeft(2, '0'),
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 44,
-            fontWeight: FontWeight.w900,
+      ),
+    );
+  }
+}
+
+class VictoryPage extends StatelessWidget {
+  final GameDifficulty difficulty;
+
+  const VictoryPage({super.key, required this.difficulty});
+
+  void _goToMainMenu(BuildContext context) {
+    Navigator.popUntil(context, (route) => route.isFirst);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.emoji_events_outlined, size: 96, color: _red),
+              const SizedBox(height: 24),
+              const Text(
+                'VICTORY',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 52,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '${difficulty.label} level complete',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: _grey,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 40),
+              SizedBox(
+                width: double.infinity,
+                height: 58,
+                child: FilledButton(
+                  onPressed: () => _goToMainMenu(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _ink,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: const Text(
+                    'Back to main menu',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

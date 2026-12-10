@@ -1,221 +1,251 @@
-import 'dart:async';
-import 'dart:math';
-
 import 'package:flutter/material.dart';
-
-import 'choice.dart';
 import 'game_screen.dart';
 import 'modifier.dart';
-
-class HomePage extends StatefulWidget {
+ 
+// Өнгөнүүд (Figma-н загвараас)
+const Color _cream = Color(0xFFFFF6E6);
+const Color _navy = Color(0xFF22203A);
+const Color _orange = Color(0xFFF06A41);
+const Color _mutedText = Color(0xFF7A7585);
+const Color _grayButton = Color(0xFFB8B3B1);
+ 
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState(
-    
-  );
-}
-
-class _HomePageState extends State<HomePage> 
-with SingleTickerProviderStateMixin {
-  static const _backgroundChoices = [
-    Choice.rock,
-    Choice.paper,
-    Choice.scissors,
-  ];
-
-  Map<Choice, int> _choicePercentages = {
-    Choice.rock: 64,
-    Choice.paper: 3,
-    Choice.scissors: 33,
-  };
-  int _backgroundChoiceIndex = 0;
-  Timer? _backgroundTimer;
-  late AnimationController _floatController;
-late Animation<double> _floatAnimation;
-
-  @override
-void initState() {
-  super.initState();
-
-  _floatController = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 1), // movement speed
-  );
-
-  _floatAnimation = Tween<double>(
-    begin: -10,
-    end: 10,
-  ).animate(
-    CurvedAnimation(
-      parent: _floatController,
-      curve: Curves.easeInOut,
-    ),
-  );
-
-  _floatController.repeat(reverse: true);
-
-  _backgroundTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-    setState(() {
-      _backgroundChoiceIndex =
-          (_backgroundChoiceIndex + 1) % _backgroundChoices.length;
-    });
-  });
-}
-
-  @override
-  void dispose() {
-    _backgroundTimer?.cancel();
-    _floatController.dispose();
-    super.dispose();
-  }
-
-  Future<void> openModifiers() async {
-    final percentages = await Navigator.push<Map<Choice, int>>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => Modifier(initialPercentages: _choicePercentages),
-      ),
-    );
-    if (percentages != null) {
-      setState(() {
-        _choicePercentages = percentages;
-      });
-    }
-  }
-
+ 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.deepPurple, Colors.indigo],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Center(
-                child: IgnorePointer(
-                  child: AnimatedSwitcher(
-                 duration: const Duration(milliseconds: 200),
-                 transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
-                   child: Opacity(
-                     key: ValueKey(_backgroundChoiceIndex),
-                       opacity: 0.14,
-                       child: AnimatedBuilder(
-                         animation: _floatAnimation,
-                           builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(0, _floatAnimation.value),
-          child: child,
-        );
-      },
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        mainAxisSize: MainAxisSize.min  ,
+      backgroundColor: _cream,
+      body: Stack(
         children: [
-          Text(_backgroundChoices[_backgroundChoiceIndex].emoji, style: const TextStyle(fontSize: 120)),
-          const SizedBox(width: 20),
-          Text(_backgroundChoices[(Random().nextInt(_backgroundChoices.length)) % _backgroundChoices.length].emoji, style: const TextStyle(fontSize: 120)),
-        ],
-      )
-    ),
-  ),
-),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(50),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    const Icon(
-                      Icons.videogame_asset_rounded,
-                      size: 90,
-                      color: Colors.white,
+          // Арын бүдэг гарууд (чимэглэл)
+          const Positioned(
+            top: 70,
+            right: -10,
+            child: _GhostHands(),
+          ),
+ 
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 40),
+ 
+                  // "HAND PLAY CLUB" шошго
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
                     ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Rock Paper Scissors',
+                    decoration: BoxDecoration(
+                      color: _navy,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'HAND PLAY CLUB',
                       style: TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
                         color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Challenge the computer and test your luck!',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 18, color: Colors.white70),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'A classic. With a twist.',
+                    style: TextStyle(color: _mutedText, fontSize: 15),
+                  ),
+                  const SizedBox(height: 10),
+ 
+                  // Том гарчиг
+                  const Text(
+                    'ROCK.\nPAPER.\nSCISSORS.',
+                    style: TextStyle(
+                      color: _navy,
+                      fontSize: 48,
+                      fontWeight: FontWeight.w900,
+                      height: 0.95,
+                      letterSpacing: -1.5,
                     ),
-                    const SizedBox(height: 40),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => GameScreen(
-                                choicePercentages: _choicePercentages,
+                  ),
+                  const SizedBox(height: 28),
+ 
+                  // Гурван гарын зураг
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _HandTile(
+                        color: Color(0xFFDDD8F3),
+                        emoji: '✊',
+                        asset: 'assets/images/rock.png',
+                      ),
+                      _HandTile(
+                        color: Color(0xFFF4D3BD),
+                        emoji: '✋',
+                        asset: 'assets/images/paper.png',
+                      ),
+                      _HandTile(
+                        color: Color(0xFFDDE5D4),
+                        emoji: '✌️',
+                        asset: 'assets/images/scissors.png',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Center(
+                    child: Text(
+                      'Three choices. One winner.',
+                      style: TextStyle(color: _mutedText, fontSize: 15),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+ 
+                  // "Let's play" товч
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const GameScreen(),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _orange,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: const Size.fromHeight(58),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                'Let’s play',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.deepPurple,
-                          padding: const EdgeInsets.symmetric(vertical: 18),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
                           ),
+                          Icon(Icons.arrow_forward),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+ 
+                  // Modifier товч
+                  Center(
+                    child: ElevatedButton(
+                      onPressed: () => openModifier(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _grayButton,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        minimumSize: const Size(140, 50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
                         ),
-                        child: const Text(
-                          'Play Now',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      ),
+                      child: const Text(
+                        'Modifiers',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                    SizedBox(
-                      width: 300,
-                      child: OutlinedButton(
-                        onPressed: openModifiers,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.white),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 18),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: const Text(
-                          'View modifiers',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                  ),
+ 
+                  const Spacer(),
+ 
+                  // Доод тайлбар
+                  const Center(
+                    child: Text(
+                      'Rock beats scissors. You know the rest.',
+                      style: TextStyle(color: _mutedText, fontSize: 12),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
+ 
+// Өнгөт дөрвөлжин дотор гарын дүрс.
+// assets дотор зураг байвал түүнийг, байхгүй бол emoji харуулна.
+class _HandTile extends StatelessWidget {
+  final Color color;
+  final String emoji;
+  final String asset;
+ 
+  const _HandTile({
+    required this.color,
+    required this.emoji,
+    required this.asset,
+  });
+ 
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 84,
+      height: 84,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      alignment: Alignment.center,
+      child: Image.asset(
+        asset,
+        width: 60,
+        height: 60,
+        errorBuilder: (context, error, stackTrace) =>
+            Text(emoji, style: const TextStyle(fontSize: 44)),
+      ),
+    );
+  }
+}
+ 
+// Арын бүдэг гурван гар
+class _GhostHands extends StatelessWidget {
+  const _GhostHands();
+ 
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: 0.10,
+      child: Row(
+        children: [
+          Transform.rotate(
+            angle: -0.2,
+            child: const Text('✊', style: TextStyle(fontSize: 90)),
+          ),
+          Transform.rotate(
+            angle: 0.15,
+            child: const Text('✋', style: TextStyle(fontSize: 90)),
+          ),
+          Transform.rotate(
+            angle: 0.3,
+            child: const Text('✌️', style: TextStyle(fontSize: 90)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+ 

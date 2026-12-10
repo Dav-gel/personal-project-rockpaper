@@ -1,4 +1,13 @@
+import 'package:flutter/foundation.dart';
+ 
 enum Choice { rock, paper, scissors }
+
+final ValueNotifier<Map<Choice, int>> computerOdds =
+    ValueNotifier<Map<Choice, int>>(<Choice, int>{
+  Choice.rock: 34,
+  Choice.paper: 33,
+  Choice.scissors: 33,
+});
  
 extension ChoiceExtension on Choice {
   String get label {
